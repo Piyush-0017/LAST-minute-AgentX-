@@ -104,6 +104,24 @@ function getSizesForCategory(category: string, fallbackSize: string): string[] {
   return [fallbackSize || 'Free Size'];
 }
 
+function getColoursForCategory(category: string, fallbackColour: string): string[] {
+  const map: Record<string, string[]> = {
+    'Running Shoes': ['Black', 'White', 'Red', 'Grey', 'Blue', 'Olive'],
+    Sneakers: ['White', 'Beige', 'Red', 'Black', 'Blue'],
+    Hoodie: ['Grey', 'Olive', 'White', 'Red'],
+    'T-Shirt': ['Black', 'White', 'Beige', 'Blue', 'Grey'],
+    Jacket: ['Black', 'Olive', 'Beige', 'Navy'],
+    Jeans: ['Black', 'Blue', 'Navy', 'Grey'],
+    Kurta: ['Blue', 'Red', 'White'],
+    Backpack: ['Navy', 'Black', 'Red'],
+    Headphones: ['Black', 'White', 'Grey', 'Blue', 'Red'],
+    Watch: ['White', 'Black', 'Grey', 'Beige'],
+    Sunglasses: ['Black', 'Grey', 'Beige'],
+  };
+  const list = map[category] ?? [fallbackColour];
+  return list.includes(fallbackColour) ? list : [fallbackColour, ...list];
+}
+
 export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
   selectedRequestId,
   config,
@@ -122,6 +140,7 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
   const [sortBy, setSortBy] = useState<'relevance' | 'price-asc' | 'price-desc'>('relevance');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({});
+  const [selectedColours, setSelectedColours] = useState<Record<string, string>>({});
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
@@ -424,23 +443,49 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Colour
+              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                Colour: <strong style={{ color: '#db2777' }}>{manualColour}</strong>
               </label>
-              <select
-                className="select"
-                value={manualColour}
-                onChange={(e) => setManualColour(e.target.value)}
-                aria-label="Filter by colour"
-              >
-                {['All', 'Black', 'White', 'Navy', 'Blue', 'Red', 'Olive', 'Grey', 'Beige', 'Yellow'].map(
-                  (c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  )
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {['All', 'Black', 'White', 'Navy', 'Blue', 'Red', 'Olive', 'Grey', 'Beige', 'Green'].map(
+                  (c) => {
+                    const active = manualColour === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setManualColour(c)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '4px 8px',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          border: `1px solid ${active ? '#ec4899' : '#fbcfe8'}`,
+                          background: active ? '#ec4899' : '#fff',
+                          color: active ? '#fff' : '#831843',
+                        }}
+                      >
+                        {c !== 'All' && (
+                          <span
+                            style={{
+                              width: '10px',
+                              height: '10px',
+                              borderRadius: '50%',
+                              background: COLOUR_SWATCH[c] ?? '#94a3b8',
+                              border: '1px solid rgba(0,0,0,0.2)',
+                            }}
+                          />
+                        )}
+                        {c}
+                      </button>
+                    );
+                  }
                 )}
-              </select>
+              </div>
             </div>
 
             <div>
@@ -676,8 +721,10 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
             const rating = (4.2 + ((prod.price % 7) * 0.1)).toFixed(1);
             const reviewCount = 120 + ((prod.price * 7) % 980);
             const sizeChoices = getSizesForCategory(prod.category, prod.size);
+            const colourChoices = getColoursForCategory(prod.category, prod.colour);
             const chosenSize = selectedSizes[prod.id] || prod.size;
-            const prodWithChosenSize: Product = { ...prod, size: chosenSize };
+            const chosenColour = selectedColours[prod.id] || prod.colour;
+            const prodWithChosenSize: Product = { ...prod, size: chosenSize, colour: chosenColour };
 
             return (
               <div
@@ -691,9 +738,9 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                 >
                   <ProductIllustration
                     category={prod.category}
-                    colour={prod.colour}
+                    colour={chosenColour}
                     productId={prod.id}
-                    alt={prod.name}
+                    alt={`${chosenColour} ${prod.name}`}
                   />
                   {!isCommitted && (
                     <span
@@ -750,19 +797,34 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                     />
                   </button>
                   <span
-                    title={`Colour: ${prod.colour}`}
+                    title={`Colour: ${chosenColour}`}
                     style={{
                       position: 'absolute',
                       bottom: '8px',
                       right: '8px',
-                      width: '15px',
-                      height: '15px',
-                      borderRadius: '50%',
-                      background: COLOUR_SWATCH[prod.colour] ?? '#94a3b8',
-                      border: '2px solid #ffffff',
+                      padding: '2px 7px',
+                      borderRadius: '999px',
+                      background: 'rgba(255,255,255,0.92)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontSize: '0.66rem',
+                      fontWeight: 700,
+                      color: '#3b0724',
                       boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
                     }}
-                  />
+                  >
+                    <span
+                      style={{
+                        width: '10px',
+                        height: '10px',
+                        borderRadius: '50%',
+                        background: COLOUR_SWATCH[chosenColour] ?? '#94a3b8',
+                        border: '1px solid rgba(0,0,0,0.2)',
+                      }}
+                    />
+                    {chosenColour}
+                  </span>
                   {isCommitted && (
                     <span
                       className={`badge ${isWrong ? 'badge-rose' : 'badge-emerald'}`}
@@ -795,6 +857,39 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                     >
                       {prod.name}
                     </div>
+                  </div>
+
+                  {/* Interactive Colour Swatch Selector (Matched to Photo) */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      Colour:
+                    </span>
+                    {colourChoices.map((col) => {
+                      const active = chosenColour === col;
+                      return (
+                        <button
+                          key={col}
+                          type="button"
+                          title={`Switch picture & colour to ${col}`}
+                          onClick={() =>
+                            setSelectedColours((prev) => ({ ...prev, [prod.id]: col }))
+                          }
+                          style={{
+                            width: '18px',
+                            height: '18px',
+                            borderRadius: '50%',
+                            padding: 0,
+                            cursor: 'pointer',
+                            background: COLOUR_SWATCH[col] ?? '#94a3b8',
+                            border: active ? '2.5px solid #ec4899' : '1.5px solid #cbd5e1',
+                            boxShadow: active ? '0 0 0 2px #fce7f3' : 'none',
+                          }}
+                        />
+                      );
+                    })}
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#831843' }}>
+                      {chosenColour}
+                    </span>
                   </div>
 
                   {/* Interactive Size Selector Pills */}
@@ -996,7 +1091,7 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                 <div style={{ width: '220px', height: '220px', flexShrink: 0 }}>
                   <ProductIllustration
                     category={quickViewProduct.category}
-                    colour={quickViewProduct.colour}
+                    colour={selectedColours[quickViewProduct.id] || quickViewProduct.colour}
                     productId={quickViewProduct.id}
                     alt={quickViewProduct.name}
                   />
@@ -1013,8 +1108,34 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                   </h3>
                   <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: '10px' }}>
                     Category: <strong>{quickViewProduct.category}</strong> · Colour:{' '}
-                    <strong>{quickViewProduct.colour}</strong> · Size:{' '}
+                    <strong>{selectedColours[quickViewProduct.id] || quickViewProduct.colour}</strong> · Size:{' '}
                     <strong>{selectedSizes[quickViewProduct.id] || quickViewProduct.size}</strong>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Colour:</span>
+                    {getColoursForCategory(quickViewProduct.category, quickViewProduct.colour).map((col) => {
+                      const active = (selectedColours[quickViewProduct.id] || quickViewProduct.colour) === col;
+                      return (
+                        <button
+                          key={col}
+                          type="button"
+                          title={`Select ${col}`}
+                          onClick={() =>
+                            setSelectedColours((prev) => ({ ...prev, [quickViewProduct.id]: col }))
+                          }
+                          style={{
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            padding: 0,
+                            cursor: 'pointer',
+                            background: COLOUR_SWATCH[col] ?? '#94a3b8',
+                            border: active ? '2.5px solid #ec4899' : '1.5px solid #cbd5e1',
+                            boxShadow: active ? '0 0 0 2px #fce7f3' : 'none',
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                   <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '12px' }}>
                     {getSizesForCategory(quickViewProduct.category, quickViewProduct.size).map((sz) => {
@@ -1051,7 +1172,8 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                       className="btn btn-primary"
                       onClick={() => {
                         const sz = selectedSizes[quickViewProduct.id] || quickViewProduct.size;
-                        onAddToCart?.({ ...quickViewProduct, size: sz });
+                        const col = selectedColours[quickViewProduct.id] || quickViewProduct.colour;
+                        onAddToCart?.({ ...quickViewProduct, size: sz, colour: col });
                         setQuickViewProduct(null);
                       }}
                     >
@@ -1063,7 +1185,8 @@ export const StreamingWorkbench: React.FC<StreamingWorkbenchProps> = ({
                       style={{ background: '#fdf2f8', borderColor: '#f472b6', color: '#db2777' }}
                       onClick={() => {
                         const sz = selectedSizes[quickViewProduct.id] || quickViewProduct.size;
-                        onBuyNow?.({ ...quickViewProduct, size: sz });
+                        const col = selectedColours[quickViewProduct.id] || quickViewProduct.colour;
+                        onBuyNow?.({ ...quickViewProduct, size: sz, colour: col });
                         setQuickViewProduct(null);
                       }}
                     >
