@@ -1,0 +1,25 @@
+{
+  "name": "agentx-anticipatory-commerce",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Challenge 1: Anticipatory Commerce — AgentX (Techfest 2026-27 IIT Bombay x Rezolve)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.3"
+  }
+}
